@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import { bulkCreatePrRecords } from "@/lib/pr-records";
-import { requireUserId } from "@/lib/session";
+import { authorizationErrorResponse, requireUserId } from "@/lib/session";
 import { parsePrRecordInput, ValidationError } from "@/lib/validate";
 
 export const runtime = "nodejs";
@@ -10,7 +10,14 @@ export const dynamic = "force-dynamic";
 // JSON import — replaces the legacy "Restore JSON" localStorage import.
 // Accepts an array of records in the same shape the "Add/Edit" form submits.
 export async function POST(req: NextRequest) {
-  const userId = await requireUserId();
+  let userId: string;
+  try {
+    userId = await requireUserId();
+  } catch (error) {
+    const response = authorizationErrorResponse(error);
+    if (response) return response;
+    throw error;
+  }
   try {
     const body = await req.json();
     if (!Array.isArray(body)) {

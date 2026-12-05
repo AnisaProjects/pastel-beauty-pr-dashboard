@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import { deleteReport, getReport } from "@/lib/reports";
-import { ForbiddenError, requireAdminUserId } from "@/lib/session";
+import { authorizationErrorResponse, requireAdminUserId, requireUserId } from "@/lib/session";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -14,6 +14,13 @@ function parseId(idStr: string): number | null {
 }
 
 export async function GET(_req: NextRequest, { params }: Params) {
+  try {
+    await requireUserId();
+  } catch (error) {
+    const response = authorizationErrorResponse(error);
+    if (response) return response;
+    throw error;
+  }
   const { id: idStr } = await params;
   const id = parseId(idStr);
   if (id === null) return NextResponse.json({ error: "Invalid id" }, { status: 400 });
@@ -27,7 +34,8 @@ export async function DELETE(_req: NextRequest, { params }: Params) {
   try {
     await requireAdminUserId();
   } catch (error) {
-    if (error instanceof ForbiddenError) return NextResponse.json({ error: error.message }, { status: 403 });
+    const response = authorizationErrorResponse(error);
+    if (response) return response;
     throw error;
   }
 

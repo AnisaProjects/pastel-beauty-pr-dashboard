@@ -22,7 +22,7 @@ export default function PriceListManager() {
     try { setPrices(await fetchProductPrices()); setError(null); }
     catch (e) { setError(e instanceof Error ? e.message : "Could not load price list."); }
   }, []);
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => { const timer = window.setTimeout(load, 0); return () => window.clearTimeout(timer); }, [load]);
 
   async function addPrice(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault(); setError(null); setNotice(null); setSaving(true);

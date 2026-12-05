@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import { changeOwnPassword, UserManagementError } from "@/lib/users";
-import { requireUserId } from "@/lib/session";
+import { authorizationErrorResponse, requireUserId } from "@/lib/session";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -10,8 +10,14 @@ export const dynamic = "force-dynamic";
 // password (requires the current one). Distinct from the admin-only
 // PATCH /api/users/:id reset, which doesn't need the old password.
 export async function POST(req: NextRequest) {
-  const userId = await requireUserId();
-  if (!userId) return NextResponse.json({ error: "Not signed in." }, { status: 401 });
+  let userId: string;
+  try {
+    userId = await requireUserId();
+  } catch (error) {
+    const response = authorizationErrorResponse(error);
+    if (response) return response;
+    throw error;
+  }
 
   try {
     const body = await req.json();

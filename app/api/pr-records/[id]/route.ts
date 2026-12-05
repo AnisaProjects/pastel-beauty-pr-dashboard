@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import { getPrRecord, softDeletePrRecord, updatePrRecord } from "@/lib/pr-records";
-import { requireUserId } from "@/lib/session";
+import { authorizationErrorResponse, requireUserId } from "@/lib/session";
 import { parsePrRecordInput, ValidationError } from "@/lib/validate";
 
 export const runtime = "nodejs";
@@ -15,6 +15,13 @@ function parseId(idStr: string): number | null {
 }
 
 export async function GET(_req: NextRequest, { params }: Params) {
+  try {
+    await requireUserId();
+  } catch (error) {
+    const response = authorizationErrorResponse(error);
+    if (response) return response;
+    throw error;
+  }
   const { id: idStr } = await params;
   const id = parseId(idStr);
   if (id === null) return NextResponse.json({ error: "Invalid id" }, { status: 400 });
@@ -25,11 +32,19 @@ export async function GET(_req: NextRequest, { params }: Params) {
 }
 
 export async function PATCH(req: NextRequest, { params }: Params) {
+  let userId: string;
+  try {
+    userId = await requireUserId();
+  } catch (error) {
+    const response = authorizationErrorResponse(error);
+    if (response) return response;
+    throw error;
+  }
+
   const { id: idStr } = await params;
   const id = parseId(idStr);
   if (id === null) return NextResponse.json({ error: "Invalid id" }, { status: 400 });
 
-  const userId = await requireUserId();
   try {
     const body = await req.json();
     const input = parsePrRecordInput(body);
@@ -47,11 +62,19 @@ export async function PATCH(req: NextRequest, { params }: Params) {
 
 // Soft delete: sets is_deleted = true. See /api/pr-records/[id]/restore to undo.
 export async function DELETE(_req: NextRequest, { params }: Params) {
+  let userId: string;
+  try {
+    userId = await requireUserId();
+  } catch (error) {
+    const response = authorizationErrorResponse(error);
+    if (response) return response;
+    throw error;
+  }
+
   const { id: idStr } = await params;
   const id = parseId(idStr);
   if (id === null) return NextResponse.json({ error: "Invalid id" }, { status: 400 });
 
-  const userId = await requireUserId();
   const ok = await softDeletePrRecord(id, userId);
   if (!ok) return NextResponse.json({ error: "Not found or already deleted" }, { status: 404 });
   return NextResponse.json({ ok: true });

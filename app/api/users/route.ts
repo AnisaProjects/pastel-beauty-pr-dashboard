@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import { createUser, listUsers, UserManagementError } from "@/lib/users";
-import { ForbiddenError, requireAdminUserId } from "@/lib/session";
+import { authorizationErrorResponse, requireAdminUserId } from "@/lib/session";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -11,7 +11,8 @@ export async function GET() {
   try {
     await requireAdminUserId();
   } catch (err) {
-    if (err instanceof ForbiddenError) return NextResponse.json({ error: err.message }, { status: 403 });
+    const response = authorizationErrorResponse(err);
+    if (response) return response;
     throw err;
   }
   const users = await listUsers();
@@ -22,7 +23,8 @@ export async function POST(req: NextRequest) {
   try {
     await requireAdminUserId();
   } catch (err) {
-    if (err instanceof ForbiddenError) return NextResponse.json({ error: err.message }, { status: 403 });
+    const response = authorizationErrorResponse(err);
+    if (response) return response;
     throw err;
   }
 

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import { createProductPrice, listProductPrices, ProductPriceError } from "@/lib/product-prices";
-import { ForbiddenError, requireAdminUserId } from "@/lib/session";
+import { authorizationErrorResponse, requireAdminUserId } from "@/lib/session";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -10,7 +10,8 @@ async function requireAdmin() {
   try {
     return { userId: await requireAdminUserId() };
   } catch (error) {
-    if (error instanceof ForbiddenError) return { response: NextResponse.json({ error: error.message }, { status: 403 }) };
+    const response = authorizationErrorResponse(error);
+    if (response) return { response };
     throw error;
   }
 }

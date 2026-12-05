@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import { ProductPriceError, updateProductPrice } from "@/lib/product-prices";
-import { ForbiddenError, requireAdminUserId } from "@/lib/session";
+import { authorizationErrorResponse, requireAdminUserId } from "@/lib/session";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -18,7 +18,8 @@ export async function PATCH(req: NextRequest, { params }: Params) {
   try {
     updatedBy = await requireAdminUserId();
   } catch (error) {
-    if (error instanceof ForbiddenError) return NextResponse.json({ error: error.message }, { status: 403 });
+    const response = authorizationErrorResponse(error);
+    if (response) return response;
     throw error;
   }
 

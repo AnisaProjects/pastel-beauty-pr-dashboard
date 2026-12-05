@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { buildReportAggregates } from "@/lib/aggregations";
 import { generateReportMarkdown, getReportModel, ReportGenerationError } from "@/lib/openai";
 import { insertReport, listReports } from "@/lib/reports";
-import { requireUserId } from "@/lib/session";
+import { authorizationErrorResponse, requireUserId } from "@/lib/session";
 import { buildStandardReportMarkdown, STANDARD_REPORT_MODEL_LABEL } from "@/lib/standardReport";
 
 export const runtime = "nodejs";
@@ -11,6 +11,13 @@ export const dynamic = "force-dynamic";
 
 // GET /api/reports -> report history, newest first (no content_md/input_snapshot).
 export async function GET() {
+  try {
+    await requireUserId();
+  } catch (error) {
+    const response = authorizationErrorResponse(error);
+    if (response) return response;
+    throw error;
+  }
   const reports = await listReports();
   return NextResponse.json({ reports });
 }
@@ -32,7 +39,14 @@ async function readReportType(req: NextRequest): Promise<ReportType> {
 // ai_reports row either way; never updates an existing one, so "regenerate"
 // is just another POST and past reports stay untouched.
 export async function POST(req: NextRequest) {
-  const userId = await requireUserId();
+  let userId: string;
+  try {
+    userId = await requireUserId();
+  } catch (error) {
+    const response = authorizationErrorResponse(error);
+    if (response) return response;
+    throw error;
+  }
   const type = await readReportType(req);
 
   let aggregates;
