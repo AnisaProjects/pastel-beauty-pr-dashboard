@@ -20,7 +20,7 @@ export default function TeamManagement({ currentUserId }: { currentUserId: strin
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [role, setRole] = useState<UserRole>("member");
+  const [role, setRole] = useState<UserRole>("team_member");
   const [adding, setAdding] = useState(false);
   const [addError, setAddError] = useState<string | null>(null);
 
@@ -50,7 +50,7 @@ export default function TeamManagement({ currentUserId }: { currentUserId: strin
       setName("");
       setEmail("");
       setPassword("");
-      setRole("member");
+      setRole("team_member");
       await load();
     } catch (err) {
       setAddError(err instanceof Error ? err.message : "Failed to add user");
@@ -132,8 +132,10 @@ export default function TeamManagement({ currentUserId }: { currentUserId: strin
           </div>
           <div className="form-field">
             <label>Role</label>
-            <select value={role} onChange={(e) => setRole(e.target.value === "admin" ? "admin" : "member")}>
-              <option value="member">Member</option>
+            <select value={role} onChange={(e) => {
+              if (e.target.value === "admin" || e.target.value === "team_member") setRole(e.target.value);
+            }}>
+              <option value="team_member">Team Member</option>
               <option value="admin">Admin</option>
             </select>
           </div>
@@ -189,9 +191,11 @@ export default function TeamManagement({ currentUserId }: { currentUserId: strin
                       <select
                         value={u.role}
                         disabled={isSelf || busy}
-                        onChange={(e) => handleRoleChange(u.id, e.target.value === "admin" ? "admin" : "member")}
+                        onChange={(e) => {
+                          if (e.target.value === "admin" || e.target.value === "team_member") handleRoleChange(u.id, e.target.value);
+                        }}
                       >
-                        <option value="member">Member</option>
+                        <option value="team_member">Team Member</option>
                         <option value="admin">Admin</option>
                       </select>
                     </td>
@@ -204,7 +208,7 @@ export default function TeamManagement({ currentUserId }: { currentUserId: strin
                         <button
                           type="button"
                           className="btn subtle small"
-                          disabled={isSelf || busy}
+                          disabled={busy || (isSelf && u.role === "admin" && !users.some((other) => other.id !== u.id && other.role === "admin" && other.isActive))}
                           onClick={() => handleToggleActive(u.id, !u.isActive)}
                         >
                           {u.isActive ? "Deactivate" : "Reactivate"}

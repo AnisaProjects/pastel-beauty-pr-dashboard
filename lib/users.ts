@@ -8,11 +8,21 @@ import { db, schema } from "@/lib/db";
 
 export class UserManagementError extends Error {}
 
+export type UserRole = "admin" | "team_member";
+
+function isUserRole(role: unknown): role is UserRole {
+  return role === "admin" || role === "team_member";
+}
+
+function requireUserRole(role: unknown): asserts role is UserRole {
+  if (!isUserRole(role)) throw new UserManagementError("Role must be admin or team_member.");
+}
+
 export type UserSummary = {
   id: string;
   name: string;
   email: string;
-  role: "admin" | "member";
+  role: UserRole;
   isActive: boolean;
   createdAt: string;
 };
@@ -22,7 +32,7 @@ function toSummary(row: typeof schema.users.$inferSelect): UserSummary {
     id: row.id,
     name: row.name,
     email: row.email,
-    role: row.role === "admin" ? "admin" : "member",
+    role: row.role as UserRole,
     isActive: row.isActive,
     createdAt: row.createdAt.toISOString(),
   };
@@ -60,8 +70,9 @@ export async function createUser(input: {
   name: string;
   email: string;
   password: string;
-  role: "admin" | "member";
+  role: UserRole;
 }): Promise<UserSummary> {
+  requireUserRole(input.role);
   const name = input.name.trim();
   const email = input.email.trim().toLowerCase();
   if (!name) throw new UserManagementError("Name is required.");
@@ -74,15 +85,21 @@ export async function createUser(input: {
   const passwordHash = await bcrypt.hash(input.password, 12);
   const [row] = await db
     .insert(schema.users)
-    .values({ name, email, passwordHash, role: input.role === "admin" ? "admin" : "member" })
+    .values({ name, email, passwordHash, role: input.role })
     .returning();
   return toSummary(row);
 }
 
 // Guards against ever leaving zero active admins (which would lock everyone
 // out of user management with no way back in short of a direct DB edit).
-export async function updateUserRole(id: string, role: "admin" | "member"): Promise<UserSummary> {
-  if (role === "member") {
+export async function updateUserRole(id: string, role: UserRole, actingUserId: string): Promise<UserSummary> {
+  requireUserRole(role);
+  const [target] = await db.select({ role: schema.users.role, isActive: schema.users.isActive }).from(schema.users).where(eq(schema.users.id, id)).limit(1);
+  if (!target) throw new UserManagementError("User not found.");
+  if (id === actingUserId && target.role === "admin" && role !== "admin") {
+    throw new UserManagementError("You can't remove your own admin role.");
+  }
+  if (target.isActive && target.role === "admin" && role !== "admin") {
     const remainingAdmins = await countActiveAdmins(id);
     if (remainingAdmins === 0) {
       throw new UserManagementError("Can't remove the last admin — promote someone else first.");
@@ -95,13 +112,14 @@ export async function updateUserRole(id: string, role: "admin" | "member"): Prom
 
 export async function setUserActive(id: string, isActive: boolean, actingUserId: string): Promise<UserSummary> {
   if (!isActive) {
-    if (id === actingUserId) {
-      throw new UserManagementError("You can't deactivate your own account.");
-    }
-    const remainingAdmins = await countActiveAdmins(id);
     const [target] = await db.select({ role: schema.users.role }).from(schema.users).where(eq(schema.users.id, id)).limit(1);
-    if (target?.role === "admin" && remainingAdmins === 0) {
-      throw new UserManagementError("Can't deactivate the last admin — promote someone else first.");
+    if (target?.role === "admin") {
+      const remainingAdmins = await countActiveAdmins(id);
+      if (remainingAdmins === 0) {
+        throw new UserManagementError(id === actingUserId
+          ? "You can't deactivate yourself while you're the only active admin."
+          : "Can't deactivate the last admin — promote someone else first.");
+      }
     }
   }
   const [row] = await db.update(schema.users).set({ isActive }).where(eq(schema.users.id, id)).returning();

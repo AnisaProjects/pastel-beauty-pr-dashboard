@@ -30,11 +30,14 @@ export async function POST(req: NextRequest) {
 
   try {
     const body = await req.json();
+    if (body?.role !== "admin" && body?.role !== "team_member") {
+      return NextResponse.json({ error: "Role must be admin or team_member." }, { status: 400 });
+    }
     const user = await createUser({
       name: typeof body?.name === "string" ? body.name : "",
       email: typeof body?.email === "string" ? body.email : "",
       password: typeof body?.password === "string" ? body.password : "",
-      role: body?.role === "admin" ? "admin" : "member",
+      role: body.role,
     });
     return NextResponse.json({ user }, { status: 201 });
   } catch (err) {

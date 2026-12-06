@@ -51,14 +51,14 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     async jwt({ token, user }) {
       if (user) {
         token.id = user.id;
-        token.role = (user as { role?: string }).role === "admin" ? "admin" : "member";
+        token.role = (user as { role?: string }).role === "admin" ? "admin" : "team_member";
       }
       return token;
     },
     async session({ session, token }) {
       if (session.user && typeof token.id === "string") {
         session.user.id = token.id;
-        (session.user as { role?: string }).role = token.role === "admin" ? "admin" : "member";
+        (session.user as { role?: string }).role = token.role === "admin" ? "admin" : "team_member";
       }
       return session;
     },

@@ -16,7 +16,7 @@ export async function getSessionUser(): Promise<SessionUser | null> {
   if (!u?.id) return null;
   return {
     id: u.id,
-    role: u.role === "admin" ? "admin" : "member",
+    role: u.role === "admin" ? "admin" : "team_member",
     name: u.name ?? null,
     email: u.email ?? null,
   };

@@ -1,6 +1,6 @@
 import type { DefaultSession } from "next-auth";
 
-export type UserRole = "admin" | "member";
+export type UserRole = "admin" | "team_member";
 
 declare module "next-auth" {
   interface Session {

@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 type Params = { params: Promise<{ id: string }> };
 
 // PATCH /api/users/:id — admin-only. Body may include any of:
-//   { role: "admin" | "member" }       change role
+//   { role: "admin" | "team_member" }  change role
 //   { isActive: boolean }              activate/deactivate
 //   { newPassword: string }            reset the user's password
 // Applied in that order if more than one is present in a single call.
@@ -27,7 +27,10 @@ export async function PATCH(req: NextRequest, { params }: Params) {
 
   try {
     const body = await req.json();
-    const hasRole = body?.role === "admin" || body?.role === "member";
+    const hasRole = Object.prototype.hasOwnProperty.call(body ?? {}, "role");
+    if (hasRole && body.role !== "admin" && body.role !== "team_member") {
+      return NextResponse.json({ error: "Role must be admin or team_member." }, { status: 400 });
+    }
     const hasIsActive = typeof body?.isActive === "boolean";
     const hasNewPassword = typeof body?.newPassword === "string" && body.newPassword;
 
@@ -35,7 +38,7 @@ export async function PATCH(req: NextRequest, { params }: Params) {
       return NextResponse.json({ error: "No recognized fields in request body." }, { status: 400 });
     }
 
-    if (hasRole) await updateUserRole(id, body.role);
+    if (hasRole) await updateUserRole(id, body.role, actingUserId);
     if (hasIsActive) await setUserActive(id, body.isActive, actingUserId);
     if (hasNewPassword) await adminResetPassword(id, body.newPassword);
 

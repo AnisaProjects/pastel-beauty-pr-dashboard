@@ -75,7 +75,7 @@ export type ReportDetail = ReportSummary & {
 
 // ---------- User management ----------
 
-export type UserRole = "admin" | "member";
+export type UserRole = "admin" | "team_member";
 
 export type UserSummary = {
   id: string;
