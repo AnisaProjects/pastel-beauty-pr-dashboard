@@ -4,6 +4,7 @@ import { requirePagePermission } from "@/lib/session";
 import ReportView from "@/components/ReportView";
 import { getReport } from "@/lib/reports";
 import type { ReportAggregates } from "@/lib/aggregations";
+import { canUse } from "@/lib/ui-permissions";
 
 export default async function ReportDetailPage({
   params,
@@ -50,6 +51,7 @@ export default async function ReportDetailPage({
         contentMd: row.contentMd,
         inputSnapshot: row.inputSnapshot as ReportAggregates,
       }}
+      canGenerate={canUse(user.role, "reports.generate")}
     />
   );
 }

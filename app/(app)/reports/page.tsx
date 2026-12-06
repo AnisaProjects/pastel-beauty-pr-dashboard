@@ -1,5 +1,6 @@
 import ReportsList from "@/components/ReportsList";
 import { requirePagePermission } from "@/lib/session";
+import { canUse } from "@/lib/ui-permissions";
 
 export default async function ReportsPage() {
   const user = await requirePagePermission("reports.read");
@@ -10,5 +11,5 @@ export default async function ReportsPage() {
       </div>
     );
   }
-  return <ReportsList canDelete={user.role === "admin"} />;
+  return <ReportsList canDelete={canUse(user.role, "reports.delete")} />;
 }

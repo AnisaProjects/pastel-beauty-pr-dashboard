@@ -1,6 +1,7 @@
 import TeamManagement from "@/components/TeamManagement";
 import PriceListManager from "@/components/PriceListManager";
 import { requirePagePermission } from "@/lib/session";
+import { canUse } from "@/lib/ui-permissions";
 
 // AppLayout already renders this inside the authenticated shell, but the
 // nav link to /team is hidden for non-admins — this is the defense-in-depth
@@ -17,8 +18,8 @@ export default async function TeamPage() {
 
   return (
     <>
-      <TeamManagement currentUserId={user.id} />
-      <PriceListManager />
+      {canUse(user.role, "users.manage") && <TeamManagement currentUserId={user.id} />}
+      {canUse(user.role, "catalog.manage") && <PriceListManager />}
     </>
   );
 }

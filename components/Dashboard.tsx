@@ -48,7 +48,23 @@ function importIdentity(record: PrRecordInput | PrRecord): string {
   ]);
 }
 
-export default function Dashboard() {
+export default function Dashboard({
+  canCreate,
+  canUpdate,
+  canDelete,
+  canImport,
+  canRestore,
+  canReadDeleted,
+  canExport,
+}: {
+  canCreate: boolean;
+  canUpdate: boolean;
+  canDelete: boolean;
+  canImport: boolean;
+  canRestore: boolean;
+  canReadDeleted: boolean;
+  canExport: boolean;
+}) {
   const [records, setRecords] = useState<PrRecord[] | null>(null);
   const [meta, setMeta] = useState<MetaResponse>({ categories: [], shadesByCategory: {} });
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -315,9 +331,7 @@ export default function Dashboard() {
       <div className="table-toolbar" style={{ marginBottom: 4 }}>
         <span className="count top-meta">{dateRange}</span>
         <div className="actions">
-          <button className="btn" id="openAddModal" onClick={openAddModal}>
-            + Add PR send
-          </button>
+          {canCreate && <button className="btn" id="openAddModal" onClick={openAddModal}>+ Add PR send</button>}
         </div>
       </div>
 
@@ -400,15 +414,9 @@ export default function Dashboard() {
           <div className="table-toolbar">
             <span className="note">Import JSON, CSV, or Excel (.xlsx, latest FY tab)</span>
             <div className="actions">
-              <button className="btn ghost small" onClick={handleExportCsv}>
-                Export CSV
-              </button>
-              <button className="btn ghost small" onClick={handleImportClick}>
-                Import file
-              </button>
-              <button className="btn ghost small" onClick={openTrash}>
-                Removed rows
-              </button>
+              {canExport && <button className="btn ghost small" onClick={handleExportCsv}>Export CSV</button>}
+              {canImport && <button className="btn ghost small" onClick={handleImportClick}>Import file</button>}
+              {canReadDeleted && <button className="btn ghost small" onClick={openTrash}>Removed rows</button>}
               <input
                 type="file"
                 accept=".json,.csv,.xlsx,application/json,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
@@ -430,6 +438,8 @@ export default function Dashboard() {
             onToggleExpand={(id) => setExpanded((prev) => (prev === id ? null : id))}
             onEdit={openEditModal}
             onDelete={handleDelete}
+            canUpdate={canUpdate}
+            canDelete={canDelete}
           />
         </div>
       </section>
@@ -448,6 +458,7 @@ export default function Dashboard() {
           closeModal();
           handleDelete(r);
         }}
+        canDelete={canDelete}
         submitting={submitting}
       />
 
@@ -457,6 +468,7 @@ export default function Dashboard() {
         loading={trashLoading}
         onClose={() => setTrashOpen(false)}
         onRestore={handleRestore}
+        canRestore={canRestore}
       />
     </div>
   );

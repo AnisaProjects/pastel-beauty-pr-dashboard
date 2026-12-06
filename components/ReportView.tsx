@@ -43,7 +43,7 @@ function fmtGeneratedAt(iso: string): string {
   return d.toLocaleString("en-GB", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
 }
 
-export default function ReportView({ report }: { report: ReportDetail }) {
+export default function ReportView({ report, canGenerate }: { report: ReportDetail; canGenerate: boolean }) {
   const router = useRouter();
   const [regenerating, setRegenerating] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -99,9 +99,11 @@ export default function ReportView({ report }: { report: ReportDetail }) {
           <a className="btn subtle small" href={`/api/reports/${report.id}/pdf`}>
             Download PDF
           </a>
-          <button type="button" className="btn small" onClick={handleRegenerate} disabled={regenerating}>
-            {regenerating ? "Regenerating…" : "Regenerate"}
-          </button>
+          {canGenerate && (
+            <button type="button" className="btn small" onClick={handleRegenerate} disabled={regenerating}>
+              {regenerating ? "Regenerating…" : "Regenerate"}
+            </button>
+          )}
         </div>
       </div>
 

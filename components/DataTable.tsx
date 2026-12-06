@@ -32,6 +32,8 @@ export default function DataTable({
   onToggleExpand,
   onEdit,
   onDelete,
+  canUpdate,
+  canDelete,
 }: {
   filtered: PrRecord[];
   sortKey: SortKey;
@@ -44,6 +46,8 @@ export default function DataTable({
   onToggleExpand: (id: number) => void;
   onEdit: (record: PrRecord) => void;
   onDelete: (record: PrRecord) => void;
+  canUpdate: boolean;
+  canDelete: boolean;
 }) {
   const [openValuation, setOpenValuation] = useState<number | null>(null);
   const sorted = useMemo(() => {
@@ -167,26 +171,32 @@ export default function DataTable({
                             Note: {r.notes}
                           </div>
                         )}
-                        <div className="detail-actions">
-                          <button
-                            className="btn ghost small"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              onEdit(r);
-                            }}
-                          >
-                            Edit
-                          </button>
-                          <button
-                            className="btn danger small"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              onDelete(r);
-                            }}
-                          >
-                            Remove this row
-                          </button>
-                        </div>
+                        {(canUpdate || canDelete) && (
+                          <div className="detail-actions">
+                            {canUpdate && (
+                              <button
+                                className="btn ghost small"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  onEdit(r);
+                                }}
+                              >
+                                Edit
+                              </button>
+                            )}
+                            {canDelete && (
+                              <button
+                                className="btn danger small"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  onDelete(r);
+                                }}
+                              >
+                                Remove this row
+                              </button>
+                            )}
+                          </div>
+                        )}
                       </td>
                     </tr>
                   )}

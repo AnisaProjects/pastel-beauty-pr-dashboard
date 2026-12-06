@@ -8,6 +8,7 @@ import { usePathname } from "next/navigation";
 import ChangePasswordModal from "@/components/ChangePasswordModal";
 import ThemeToggle from "@/components/ThemeToggle";
 import type { UserRole } from "@/lib/types";
+import { canUse } from "@/lib/ui-permissions";
 
 export default function Header({ userName, role }: { userName: string; role: UserRole }) {
   const pathname = usePathname();
@@ -33,7 +34,7 @@ export default function Header({ userName, role }: { userName: string; role: Use
             <Link href="/reports" className={isReports ? "active" : ""}>
               Reports
             </Link>
-            {role === "admin" && (
+            {canUse(role, "users.manage") && (
               <Link href="/team" className={isTeam ? "active" : ""}>
                 Team
               </Link>

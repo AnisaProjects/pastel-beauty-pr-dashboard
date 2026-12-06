@@ -31,6 +31,7 @@ export default function RecordModal({
   onClose,
   onSubmit,
   onDelete,
+  canDelete,
   submitting,
 }: {
   open: boolean;
@@ -41,6 +42,7 @@ export default function RecordModal({
   onClose: () => void;
   onSubmit: (input: PrRecordInput) => Promise<void> | void;
   onDelete: (record: PrRecord) => void;
+  canDelete: boolean;
   submitting: boolean;
 }) {
   const [fy, setFy] = useState("");
@@ -387,7 +389,7 @@ export default function RecordModal({
             <button className="btn ghost" onClick={onClose} type="button">
               Cancel
             </button>
-            {editingRecord && (
+            {editingRecord && canDelete && (
               <button
                 className="btn danger"
                 type="button"

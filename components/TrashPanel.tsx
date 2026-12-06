@@ -9,12 +9,14 @@ export default function TrashPanel({
   loading,
   onClose,
   onRestore,
+  canRestore,
 }: {
   open: boolean;
   records: PrRecord[];
   loading: boolean;
   onClose: () => void;
   onRestore: (record: PrRecord) => void;
+  canRestore: boolean;
 }) {
   if (!open) return null;
 
@@ -41,9 +43,7 @@ export default function TrashPanel({
                   <b>{r.name || "(no name)"}</b>
                   {fmtDate(r.date)} · FY {r.fy} · {fmtNum(r.totalQty)} units total
                 </div>
-                <button className="btn subtle small" onClick={() => onRestore(r)}>
-                  Restore
-                </button>
+                {canRestore && <button className="btn subtle small" onClick={() => onRestore(r)}>Restore</button>}
               </div>
             ))
           )}
