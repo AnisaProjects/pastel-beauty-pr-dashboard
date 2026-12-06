@@ -3,7 +3,7 @@ import { renderToBuffer } from "@react-pdf/renderer";
 import { ReportPdfDocument } from "@/lib/pdf";
 import { getReport } from "@/lib/reports";
 import type { ReportAggregates } from "@/lib/aggregations";
-import { authorizationErrorResponse, requireUserId } from "@/lib/session";
+import { authorizationErrorResponse, requirePermission } from "@/lib/session";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -18,7 +18,7 @@ function parseId(idStr: string): number | null {
 
 export async function GET(_req: Request, { params }: Params) {
   try {
-    await requireUserId();
+    await requirePermission("reports.read");
   } catch (error) {
     const response = authorizationErrorResponse(error);
     if (response) return response;

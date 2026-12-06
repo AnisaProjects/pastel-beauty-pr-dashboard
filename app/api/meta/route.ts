@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { getMeta } from "@/lib/pr-records";
-import { authorizationErrorResponse, requireUserId } from "@/lib/session";
+import { authorizationErrorResponse, requirePermission } from "@/lib/session";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 // data entry, same as the original dashboard.
 export async function GET() {
   try {
-    await requireUserId();
+    await requirePermission("catalog.read");
   } catch (error) {
     const response = authorizationErrorResponse(error);
     if (response) return response;

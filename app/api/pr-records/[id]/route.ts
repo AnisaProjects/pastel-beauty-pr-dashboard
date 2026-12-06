@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import { getPrRecord, softDeletePrRecord, updatePrRecord } from "@/lib/pr-records";
-import { authorizationErrorResponse, requireUserId } from "@/lib/session";
+import { authorizationErrorResponse, requirePermission } from "@/lib/session";
 import { parsePrRecordInput, ValidationError } from "@/lib/validate";
 
 export const runtime = "nodejs";
@@ -16,7 +16,7 @@ function parseId(idStr: string): number | null {
 
 export async function GET(_req: NextRequest, { params }: Params) {
   try {
-    await requireUserId();
+    await requirePermission("pr.read");
   } catch (error) {
     const response = authorizationErrorResponse(error);
     if (response) return response;
@@ -34,7 +34,7 @@ export async function GET(_req: NextRequest, { params }: Params) {
 export async function PATCH(req: NextRequest, { params }: Params) {
   let userId: string;
   try {
-    userId = await requireUserId();
+    userId = (await requirePermission("pr.update")).id;
   } catch (error) {
     const response = authorizationErrorResponse(error);
     if (response) return response;
@@ -64,7 +64,7 @@ export async function PATCH(req: NextRequest, { params }: Params) {
 export async function DELETE(_req: NextRequest, { params }: Params) {
   let userId: string;
   try {
-    userId = await requireUserId();
+    userId = (await requirePermission("pr.delete")).id;
   } catch (error) {
     const response = authorizationErrorResponse(error);
     if (response) return response;

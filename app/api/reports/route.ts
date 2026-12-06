@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { buildReportAggregates } from "@/lib/aggregations";
 import { generateReportMarkdown, getReportModel, ReportGenerationError } from "@/lib/openai";
 import { insertReport, listReports } from "@/lib/reports";
-import { authorizationErrorResponse, requireUserId } from "@/lib/session";
+import { authorizationErrorResponse, requirePermission } from "@/lib/session";
 import { buildStandardReportMarkdown, STANDARD_REPORT_MODEL_LABEL } from "@/lib/standardReport";
 
 export const runtime = "nodejs";
@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 // GET /api/reports -> report history, newest first (no content_md/input_snapshot).
 export async function GET() {
   try {
-    await requireUserId();
+    await requirePermission("reports.read");
   } catch (error) {
     const response = authorizationErrorResponse(error);
     if (response) return response;
@@ -41,7 +41,7 @@ async function readReportType(req: NextRequest): Promise<ReportType> {
 export async function POST(req: NextRequest) {
   let userId: string;
   try {
-    userId = await requireUserId();
+    userId = (await requirePermission("reports.generate")).id;
   } catch (error) {
     const response = authorizationErrorResponse(error);
     if (response) return response;

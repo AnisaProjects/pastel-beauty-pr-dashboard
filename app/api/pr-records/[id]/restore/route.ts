@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import { restorePrRecord } from "@/lib/pr-records";
-import { authorizationErrorResponse, requireUserId } from "@/lib/session";
+import { authorizationErrorResponse, requirePermission } from "@/lib/session";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 export async function POST(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   let userId: string;
   try {
-    userId = await requireUserId();
+    userId = (await requirePermission("pr.restore")).id;
   } catch (error) {
     const response = authorizationErrorResponse(error);
     if (response) return response;

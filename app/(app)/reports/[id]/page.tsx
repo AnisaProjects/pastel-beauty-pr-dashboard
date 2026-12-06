@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { requirePagePermission } from "@/lib/session";
 
 import ReportView from "@/components/ReportView";
 import { getReport } from "@/lib/reports";
@@ -9,6 +10,15 @@ export default async function ReportDetailPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  const user = await requirePagePermission("reports.read");
+  if (!user) {
+    return (
+      <div className="wrap">
+        <div className="panel placeholder-panel">You don&apos;t have access to this page</div>
+      </div>
+    );
+  }
+
   const { id: idStr } = await params;
   const id = Number(idStr);
 

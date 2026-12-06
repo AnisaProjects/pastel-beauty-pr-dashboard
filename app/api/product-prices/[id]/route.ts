@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import { ProductPriceError, updateProductPrice } from "@/lib/product-prices";
-import { authorizationErrorResponse, requireAdminUserId } from "@/lib/session";
+import { authorizationErrorResponse, requirePermission } from "@/lib/session";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -16,7 +16,7 @@ function parseId(idText: string): number | null {
 export async function PATCH(req: NextRequest, { params }: Params) {
   let updatedBy: string;
   try {
-    updatedBy = await requireAdminUserId();
+    updatedBy = (await requirePermission("catalog.manage")).id;
   } catch (error) {
     const response = authorizationErrorResponse(error);
     if (response) return response;

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import { bulkCreatePrRecords } from "@/lib/pr-records";
-import { authorizationErrorResponse, requireUserId } from "@/lib/session";
+import { authorizationErrorResponse, requirePermission } from "@/lib/session";
 import { parsePrRecordInput, ValidationError } from "@/lib/validate";
 
 export const runtime = "nodejs";
@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 export async function POST(req: NextRequest) {
   let userId: string;
   try {
-    userId = await requireUserId();
+    userId = (await requirePermission("pr.import")).id;
   } catch (error) {
     const response = authorizationErrorResponse(error);
     if (response) return response;

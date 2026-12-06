@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import { deleteReport, getReport } from "@/lib/reports";
-import { authorizationErrorResponse, requireAdminUserId, requireUserId } from "@/lib/session";
+import { authorizationErrorResponse, requirePermission } from "@/lib/session";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -15,7 +15,7 @@ function parseId(idStr: string): number | null {
 
 export async function GET(_req: NextRequest, { params }: Params) {
   try {
-    await requireUserId();
+    await requirePermission("reports.read");
   } catch (error) {
     const response = authorizationErrorResponse(error);
     if (response) return response;
@@ -32,7 +32,7 @@ export async function GET(_req: NextRequest, { params }: Params) {
 
 export async function DELETE(_req: NextRequest, { params }: Params) {
   try {
-    await requireAdminUserId();
+    await requirePermission("reports.delete");
   } catch (error) {
     const response = authorizationErrorResponse(error);
     if (response) return response;
