@@ -14,6 +14,7 @@ export const PERMISSIONS = [
   "catalog.manage",
   "users.manage",
   "account.password.change",
+  "audit.read",
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];
@@ -36,7 +37,7 @@ const TEAM_MEMBER_PERMISSIONS: readonly Permission[] = [
 
 export const ROLE_PERMISSIONS: Readonly<Record<PermissionRole, readonly Permission[]>> = {
   team_member: TEAM_MEMBER_PERMISSIONS,
-  admin: [...TEAM_MEMBER_PERMISSIONS, "reports.delete", "catalog.manage", "users.manage"],
+  admin: [...TEAM_MEMBER_PERMISSIONS, "reports.delete", "catalog.manage", "users.manage", "audit.read"],
 };
 
 export function roleHasPermission(role: string, permission: Permission): boolean {

@@ -18,6 +18,7 @@ import {
   boolean,
   check,
   integer,
+  index,
   jsonb,
   pgTable,
   text,
@@ -119,6 +120,24 @@ export const aiReports = pgTable("ai_reports", {
   status: text("status").notNull().default("completed"),
 });
 
+export const auditLog = pgTable("audit_log", {
+  id: bigserial("id", { mode: "number" }).primaryKey(),
+  // Keep attribution after user deletion; this intentionally has no FK.
+  userId: uuid("user_id"),
+  userEmail: text("user_email"),
+  action: text("action").notNull(),
+  module: text("module").notNull(),
+  recordId: text("record_id"),
+  ip: text("ip"),
+  userAgent: text("user_agent"),
+  details: jsonb("details").$type<Record<string, unknown>>().notNull().default({}),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  index("audit_log_created_at_idx").on(table.createdAt),
+  index("audit_log_user_id_created_at_idx").on(table.userId, table.createdAt),
+  index("audit_log_action_created_at_idx").on(table.action, table.createdAt),
+]);
+
 export type User = typeof users.$inferSelect;
 export type NewUser = typeof users.$inferInsert;
 export type PrRecordRow = typeof prRecords.$inferSelect;
@@ -129,3 +148,5 @@ export type ProductPriceRow = typeof productPrices.$inferSelect;
 export type NewProductPriceRow = typeof productPrices.$inferInsert;
 export type AiReportRow = typeof aiReports.$inferSelect;
 export type NewAiReportRow = typeof aiReports.$inferInsert;
+export type AuditLogRow = typeof auditLog.$inferSelect;
+export type NewAuditLogRow = typeof auditLog.$inferInsert;

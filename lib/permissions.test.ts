@@ -5,15 +5,15 @@ import { PERMISSIONS, ROLE_PERMISSIONS, roleHasPermission } from "./permissions"
 import { ForbiddenError, getCurrentUser, requireCurrentUserPermission, UnauthorizedError } from "./session";
 
 test("team members receive all operational permissions and no admin permissions", () => {
-  const adminOnly = ["reports.delete", "catalog.manage", "users.manage"] as const;
+  const adminOnly = ["reports.delete", "catalog.manage", "users.manage", "audit.read"] as const;
   for (const permission of PERMISSIONS) {
     assert.equal(roleHasPermission("team_member", permission), !adminOnly.includes(permission as typeof adminOnly[number]));
   }
 });
 
-test("admins receive team member permissions plus the three management permissions", () => {
+test("admins receive team member permissions plus admin-only permissions", () => {
   for (const permission of PERMISSIONS) assert.equal(roleHasPermission("admin", permission), true);
-  assert.deepEqual(ROLE_PERMISSIONS.admin.slice(-3), ["reports.delete", "catalog.manage", "users.manage"]);
+  assert.deepEqual(ROLE_PERMISSIONS.admin.slice(-4), ["reports.delete", "catalog.manage", "users.manage", "audit.read"]);
 });
 
 test("legacy member aliases team_member while unknown roles receive nothing", () => {
