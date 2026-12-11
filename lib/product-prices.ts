@@ -78,3 +78,8 @@ export async function updateProductPrice(
   if (!row) throw new ProductPriceError("Product price not found.");
   return toProductPrice(row);
 }
+
+export async function deleteProductPrice(id: number): Promise<boolean> {
+  const rows = await db.delete(schema.productPrices).where(eq(schema.productPrices.id, id)).returning({ id: schema.productPrices.id });
+  return rows.length > 0;
+}

@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import { adminResetPassword, getUser, setUserActive, updateUserRole, UserManagementError } from "@/lib/users";
-import { authorizationErrorResponse, requireAdminUserId } from "@/lib/session";
+import { authorizationErrorResponse, requirePermission } from "@/lib/session";
+import { logAudit } from "@/lib/audit";
+import { AUDIT_ACTIONS } from "@/lib/audit-actions";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -15,8 +17,11 @@ type Params = { params: Promise<{ id: string }> };
 // Applied in that order if more than one is present in a single call.
 export async function PATCH(req: NextRequest, { params }: Params) {
   let actingUserId: string;
+  let actorEmail: string | null;
   try {
-    actingUserId = await requireAdminUserId();
+    const actor = await requirePermission("users.manage");
+    actingUserId = actor.id;
+    actorEmail = actor.email;
   } catch (err) {
     const response = authorizationErrorResponse(err);
     if (response) return response;
@@ -38,9 +43,18 @@ export async function PATCH(req: NextRequest, { params }: Params) {
       return NextResponse.json({ error: "No recognized fields in request body." }, { status: 400 });
     }
 
-    if (hasRole) await updateUserRole(id, body.role, actingUserId);
-    if (hasIsActive) await setUserActive(id, body.isActive, actingUserId);
-    if (hasNewPassword) await adminResetPassword(id, body.newPassword);
+    if (hasRole) {
+      await updateUserRole(id, body.role, actingUserId);
+      void logAudit({ action: AUDIT_ACTIONS.userUpdate, module: "user", userId: actingUserId, userEmail: actorEmail, recordId: id, headers: req.headers, details: { changedFields: ["role"] } });
+    }
+    if (hasIsActive) {
+      await setUserActive(id, body.isActive, actingUserId);
+      void logAudit({ action: body.isActive ? AUDIT_ACTIONS.userReactivate : AUDIT_ACTIONS.userDeactivate, module: "user", userId: actingUserId, userEmail: actorEmail, recordId: id, headers: req.headers, details: { changedFields: ["isActive"] } });
+    }
+    if (hasNewPassword) {
+      await adminResetPassword(id, body.newPassword);
+      void logAudit({ action: AUDIT_ACTIONS.userPasswordReset, module: "user", userId: actingUserId, userEmail: actorEmail, recordId: id, headers: req.headers, details: { changedFields: ["password"] } });
+    }
 
     const user = await getUser(id);
     if (!user) return NextResponse.json({ error: "User not found." }, { status: 404 });

@@ -2,13 +2,16 @@ import { NextRequest, NextResponse } from "next/server";
 
 import { createProductPrice, listProductPrices, ProductPriceError } from "@/lib/product-prices";
 import { authorizationErrorResponse, requirePermission } from "@/lib/session";
+import { logAudit } from "@/lib/audit";
+import { AUDIT_ACTIONS } from "@/lib/audit-actions";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 async function requireAdmin() {
   try {
-    return { userId: (await requirePermission("catalog.manage")).id };
+    const user = await requirePermission("catalog.manage");
+    return { userId: user.id, userEmail: user.email };
   } catch (error) {
     const response = authorizationErrorResponse(error);
     if (response) return { response };
@@ -37,6 +40,7 @@ export async function POST(req: NextRequest) {
       },
       auth.userId,
     );
+    void logAudit({ action: AUDIT_ACTIONS.productPriceCreate, module: "product_price", userId: auth.userId, userEmail: auth.userEmail, recordId: price.id, headers: req.headers, details: { id: price.id } });
     return NextResponse.json({ price }, { status: 201 });
   } catch (error) {
     if (error instanceof ProductPriceError) return NextResponse.json({ error: error.message }, { status: 400 });

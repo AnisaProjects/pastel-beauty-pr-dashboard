@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 
 import { deleteReport, getReport } from "@/lib/reports";
 import { authorizationErrorResponse, requirePermission } from "@/lib/session";
+import { logAudit } from "@/lib/audit";
+import { AUDIT_ACTIONS } from "@/lib/audit-actions";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -30,9 +32,13 @@ export async function GET(_req: NextRequest, { params }: Params) {
   return NextResponse.json({ report });
 }
 
-export async function DELETE(_req: NextRequest, { params }: Params) {
+export async function DELETE(req: NextRequest, { params }: Params) {
+  let userId: string;
+  let userEmail: string | null;
   try {
-    await requirePermission("reports.delete");
+    const user = await requirePermission("reports.delete");
+    userId = user.id;
+    userEmail = user.email;
   } catch (error) {
     const response = authorizationErrorResponse(error);
     if (response) return response;
@@ -44,5 +50,6 @@ export async function DELETE(_req: NextRequest, { params }: Params) {
   if (id === null) return NextResponse.json({ error: "Invalid id" }, { status: 400 });
   const deleted = await deleteReport(id);
   if (!deleted) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  void logAudit({ action: AUDIT_ACTIONS.reportDelete, module: "report", userId, userEmail, recordId: id, headers: req.headers, details: { id } });
   return NextResponse.json({ ok: true });
 }

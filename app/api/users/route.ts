@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import { createUser, listUsers, UserManagementError } from "@/lib/users";
-import { authorizationErrorResponse, requireAdminUserId } from "@/lib/session";
+import { authorizationErrorResponse, requireAdminUserId, requirePermission } from "@/lib/session";
+import { logAudit } from "@/lib/audit";
+import { AUDIT_ACTIONS } from "@/lib/audit-actions";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -20,8 +22,12 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
+  let actingUserId: string;
+  let actorEmail: string | null;
   try {
-    await requireAdminUserId();
+    const actor = await requirePermission("users.manage");
+    actingUserId = actor.id;
+    actorEmail = actor.email;
   } catch (err) {
     const response = authorizationErrorResponse(err);
     if (response) return response;
@@ -39,6 +45,7 @@ export async function POST(req: NextRequest) {
       password: typeof body?.password === "string" ? body.password : "",
       role: body.role,
     });
+    void logAudit({ action: AUDIT_ACTIONS.userCreate, module: "user", userId: actingUserId, userEmail: actorEmail, recordId: user.id, headers: req.headers, details: { id: user.id, changedFields: ["name", "email", "role"] } });
     return NextResponse.json({ user }, { status: 201 });
   } catch (err) {
     if (err instanceof UserManagementError) return NextResponse.json({ error: err.message }, { status: 400 });

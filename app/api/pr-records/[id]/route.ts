@@ -3,6 +3,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { getPrRecord, softDeletePrRecord, updatePrRecord } from "@/lib/pr-records";
 import { authorizationErrorResponse, requirePermission } from "@/lib/session";
 import { parsePrRecordInput, ValidationError } from "@/lib/validate";
+import { logAudit } from "@/lib/audit";
+import { AUDIT_ACTIONS } from "@/lib/audit-actions";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -33,8 +35,11 @@ export async function GET(_req: NextRequest, { params }: Params) {
 
 export async function PATCH(req: NextRequest, { params }: Params) {
   let userId: string;
+  let userEmail: string | null;
   try {
-    userId = (await requirePermission("pr.update")).id;
+    const user = await requirePermission("pr.update");
+    userId = user.id;
+    userEmail = user.email;
   } catch (error) {
     const response = authorizationErrorResponse(error);
     if (response) return response;
@@ -50,6 +55,9 @@ export async function PATCH(req: NextRequest, { params }: Params) {
     const input = parsePrRecordInput(body);
     const record = await updatePrRecord(id, input, userId);
     if (!record) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    const fieldNames = ["fy", "date", "bsDate", "name", "address", "phone", "isTest", "notes", "products"];
+    const changedFields = Object.keys(body ?? {}).filter((field) => fieldNames.includes(field));
+    void logAudit({ action: AUDIT_ACTIONS.prUpdate, module: "pr", userId, userEmail, recordId: id, headers: req.headers, details: { changedFields } });
     return NextResponse.json({ record });
   } catch (err) {
     if (err instanceof ValidationError) {
@@ -61,10 +69,13 @@ export async function PATCH(req: NextRequest, { params }: Params) {
 }
 
 // Soft delete: sets is_deleted = true. See /api/pr-records/[id]/restore to undo.
-export async function DELETE(_req: NextRequest, { params }: Params) {
+export async function DELETE(req: NextRequest, { params }: Params) {
   let userId: string;
+  let userEmail: string | null;
   try {
-    userId = (await requirePermission("pr.delete")).id;
+    const user = await requirePermission("pr.delete");
+    userId = user.id;
+    userEmail = user.email;
   } catch (error) {
     const response = authorizationErrorResponse(error);
     if (response) return response;
@@ -77,5 +88,6 @@ export async function DELETE(_req: NextRequest, { params }: Params) {
 
   const ok = await softDeletePrRecord(id, userId);
   if (!ok) return NextResponse.json({ error: "Not found or already deleted" }, { status: 404 });
+  void logAudit({ action: AUDIT_ACTIONS.prSoftDelete, module: "pr", userId, userEmail, recordId: id, headers: req.headers, details: { id } });
   return NextResponse.json({ ok: true });
 }

@@ -5,6 +5,8 @@ import { generateReportMarkdown, getReportModel, ReportGenerationError } from "@
 import { insertReport, listReports } from "@/lib/reports";
 import { authorizationErrorResponse, requirePermission } from "@/lib/session";
 import { buildStandardReportMarkdown, STANDARD_REPORT_MODEL_LABEL } from "@/lib/standardReport";
+import { logAudit } from "@/lib/audit";
+import { AUDIT_ACTIONS } from "@/lib/audit-actions";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -40,8 +42,11 @@ async function readReportType(req: NextRequest): Promise<ReportType> {
 // is just another POST and past reports stay untouched.
 export async function POST(req: NextRequest) {
   let userId: string;
+  let userEmail: string | null;
   try {
-    userId = (await requirePermission("reports.generate")).id;
+    const user = await requirePermission("reports.generate");
+    userId = user.id;
+    userEmail = user.email;
   } catch (error) {
     const response = authorizationErrorResponse(error);
     if (response) return response;
@@ -54,22 +59,32 @@ export async function POST(req: NextRequest) {
     aggregates = await buildReportAggregates();
   } catch (err) {
     console.error("POST /api/reports: aggregation failed", err);
+    void logAudit({ action: AUDIT_ACTIONS.reportGenerateFailed, module: "report", userId, userEmail, headers: req.headers, details: { changedFields: ["aggregation"] } });
     return NextResponse.json({ error: "Failed to compute report data." }, { status: 500 });
   }
 
   if (type === "standard") {
     const contentMd = buildStandardReportMarkdown(aggregates);
-    const report = await insertReport({
-      generatedBy: userId,
-      reportType: "standard",
-      model: STANDARD_REPORT_MODEL_LABEL,
-      inputSnapshot: aggregates,
-      contentMd,
-    });
+    let report;
+    try {
+      report = await insertReport({
+        generatedBy: userId,
+        reportType: "standard",
+        model: STANDARD_REPORT_MODEL_LABEL,
+        inputSnapshot: aggregates,
+        contentMd,
+      });
+    } catch (err) {
+      console.error("POST /api/reports: report save failed", err);
+      void logAudit({ action: AUDIT_ACTIONS.reportGenerateFailed, module: "report", userId, userEmail, headers: req.headers, details: { changedFields: ["type"] } });
+      return NextResponse.json({ error: "Report generation failed. Please try again." }, { status: 500 });
+    }
+    void logAudit({ action: AUDIT_ACTIONS.reportGenerate, module: "report", userId, userEmail, recordId: report.id, headers: req.headers, details: { id: report.id, changedFields: ["type"] } });
     return NextResponse.json({ report }, { status: 201 });
   }
 
   if (!process.env.OPENAI_API_KEY) {
+    void logAudit({ action: AUDIT_ACTIONS.reportGenerateFailed, module: "report", userId, userEmail, headers: req.headers, details: { changedFields: ["type"] } });
     return NextResponse.json({ error: "OPENAI_API_KEY is not configured" }, { status: 503 });
   }
 
@@ -78,19 +93,29 @@ export async function POST(req: NextRequest) {
     contentMd = await generateReportMarkdown(aggregates);
   } catch (err) {
     if (err instanceof ReportGenerationError && err.message === "OPENAI_API_KEY is not configured") {
+      void logAudit({ action: AUDIT_ACTIONS.reportGenerateFailed, module: "report", userId, userEmail, headers: req.headers, details: { changedFields: ["type"] } });
       return NextResponse.json({ error: err.message }, { status: 503 });
     }
     console.error("POST /api/reports: generation failed", err);
+    void logAudit({ action: AUDIT_ACTIONS.reportGenerateFailed, module: "report", userId, userEmail, headers: req.headers, details: { changedFields: ["type"] } });
     return NextResponse.json({ error: "Report generation failed. Please try again." }, { status: 502 });
   }
 
-  const report = await insertReport({
-    generatedBy: userId,
-    reportType: "ai",
-    model: getReportModel(),
-    inputSnapshot: aggregates,
-    contentMd,
-  });
+  let report;
+  try {
+    report = await insertReport({
+      generatedBy: userId,
+      reportType: "ai",
+      model: getReportModel(),
+      inputSnapshot: aggregates,
+      contentMd,
+    });
+  } catch (err) {
+    console.error("POST /api/reports: report save failed", err);
+    void logAudit({ action: AUDIT_ACTIONS.reportGenerateFailed, module: "report", userId, userEmail, headers: req.headers, details: { changedFields: ["type"] } });
+    return NextResponse.json({ error: "Report generation failed. Please try again." }, { status: 500 });
+  }
 
+  void logAudit({ action: AUDIT_ACTIONS.reportGenerate, module: "report", userId, userEmail, recordId: report.id, headers: req.headers, details: { id: report.id, changedFields: ["type"] } });
   return NextResponse.json({ report }, { status: 201 });
 }

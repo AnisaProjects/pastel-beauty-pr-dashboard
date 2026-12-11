@@ -3,6 +3,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { bulkCreatePrRecords } from "@/lib/pr-records";
 import { authorizationErrorResponse, requirePermission } from "@/lib/session";
 import { parsePrRecordInput, ValidationError } from "@/lib/validate";
+import { logAudit } from "@/lib/audit";
+import { AUDIT_ACTIONS } from "@/lib/audit-actions";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -11,8 +13,11 @@ export const dynamic = "force-dynamic";
 // Accepts an array of records in the same shape the "Add/Edit" form submits.
 export async function POST(req: NextRequest) {
   let userId: string;
+  let userEmail: string | null;
   try {
-    userId = (await requirePermission("pr.import")).id;
+    const user = await requirePermission("pr.import");
+    userId = user.id;
+    userEmail = user.email;
   } catch (error) {
     const response = authorizationErrorResponse(error);
     if (response) return response;
@@ -31,6 +36,7 @@ export async function POST(req: NextRequest) {
       }
     });
     const result = await bulkCreatePrRecords(inputs, userId);
+    void logAudit({ action: AUDIT_ACTIONS.prBulkImport, module: "pr", userId, userEmail, headers: req.headers, details: { count: result.inserted } });
     return NextResponse.json(result, { status: 201 });
   } catch (err) {
     if (err instanceof ValidationError) {

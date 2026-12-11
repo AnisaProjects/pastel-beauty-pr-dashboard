@@ -4,6 +4,8 @@ import { ReportPdfDocument } from "@/lib/pdf";
 import { getReport } from "@/lib/reports";
 import type { ReportAggregates } from "@/lib/aggregations";
 import { authorizationErrorResponse, requirePermission } from "@/lib/session";
+import { logAudit } from "@/lib/audit";
+import { AUDIT_ACTIONS } from "@/lib/audit-actions";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -16,9 +18,13 @@ function parseId(idStr: string): number | null {
   return Number.isInteger(id) && id > 0 ? id : null;
 }
 
-export async function GET(_req: Request, { params }: Params) {
+export async function GET(req: Request, { params }: Params) {
+  let userId: string;
+  let userEmail: string | null;
   try {
-    await requirePermission("reports.read");
+    const user = await requirePermission("reports.read");
+    userId = user.id;
+    userEmail = user.email;
   } catch (error) {
     const response = authorizationErrorResponse(error);
     if (response) return response;
@@ -45,6 +51,7 @@ export async function GET(_req: Request, { params }: Params) {
 
   const dateStr = row.generatedAt.toISOString().slice(0, 10);
 
+  void logAudit({ action: AUDIT_ACTIONS.reportPdfDownload, module: "report", userId, userEmail, recordId: id, headers: req.headers, details: { id } });
   return new Response(new Uint8Array(buffer), {
     headers: {
       "Content-Type": "application/pdf",

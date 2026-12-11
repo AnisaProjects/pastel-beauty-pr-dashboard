@@ -3,6 +3,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { createPrRecord, listPrRecords } from "@/lib/pr-records";
 import { authorizationErrorResponse, requirePermission } from "@/lib/session";
 import { parsePrRecordInput, ValidationError } from "@/lib/validate";
+import { logAudit } from "@/lib/audit";
+import { AUDIT_ACTIONS } from "@/lib/audit-actions";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -24,8 +26,11 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   let userId: string;
+  let userEmail: string | null;
   try {
-    userId = (await requirePermission("pr.create")).id;
+    const user = await requirePermission("pr.create");
+    userId = user.id;
+    userEmail = user.email;
   } catch (error) {
     const response = authorizationErrorResponse(error);
     if (response) return response;
@@ -35,6 +40,7 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const input = parsePrRecordInput(body);
     const record = await createPrRecord(input, userId);
+    void logAudit({ action: AUDIT_ACTIONS.prCreate, module: "pr", userId, userEmail, recordId: record.id, headers: req.headers, details: { id: record.id } });
     return NextResponse.json({ record }, { status: 201 });
   } catch (err) {
     if (err instanceof ValidationError) {
