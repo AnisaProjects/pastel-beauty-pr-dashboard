@@ -56,3 +56,16 @@ test("current user lookup denies permissions for unknown roles", async () => {
     ForbiddenError,
   );
 });
+
+test("audit.read is denied to team members by the permission guard", async () => {
+  await assert.rejects(
+    () => requireCurrentUserPermission("member", "audit.read", async () => ({
+      id: "member",
+      name: "Member",
+      email: "member@example.com",
+      role: "team_member",
+      isActive: true,
+    })),
+    ForbiddenError,
+  );
+});

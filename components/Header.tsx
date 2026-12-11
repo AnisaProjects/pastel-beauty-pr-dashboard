@@ -14,6 +14,7 @@ export default function Header({ userName, role }: { userName: string; role: Use
   const pathname = usePathname();
   const isReports = pathname?.startsWith("/reports");
   const isTeam = pathname?.startsWith("/team");
+  const isAudit = pathname?.startsWith("/audit");
   const [changingPassword, setChangingPassword] = useState(false);
 
   return (
@@ -28,7 +29,7 @@ export default function Header({ userName, role }: { userName: string; role: Use
         </div>
         <div className="top-actions">
           <nav className="top-nav">
-            <Link href="/" className={isReports || isTeam ? "" : "active"}>
+            <Link href="/" className={isReports || isTeam || isAudit ? "" : "active"}>
               Dashboard
             </Link>
             <Link href="/reports" className={isReports ? "active" : ""}>
@@ -39,6 +40,7 @@ export default function Header({ userName, role }: { userName: string; role: Use
                 Team
               </Link>
             )}
+            {canUse(role, "audit.read") && <Link href="/audit" className={isAudit ? "active" : ""}>Audit log</Link>}
           </nav>
           <span className="top-meta">{userName}</span>
           <ThemeToggle />

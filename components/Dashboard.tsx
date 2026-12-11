@@ -23,7 +23,7 @@ import Leaderboard from "@/components/Leaderboard";
 import RecordModal from "@/components/RecordModal";
 import { useToast } from "@/components/ToastProvider";
 import TrashPanel from "@/components/TrashPanel";
-import { exportCsv } from "@/lib/csv";
+import { downloadBlob } from "@/lib/csv";
 import { fmtDate } from "@/lib/format";
 import { parsePrImport } from "@/lib/import-pr";
 import { recomputeDerived } from "@/lib/recompute";
@@ -266,8 +266,22 @@ export default function Dashboard({
     }
   }
 
-  function handleExportCsv() {
-    exportCsv(filtered);
+  async function handleExportCsv() {
+    try {
+      const params = new URLSearchParams();
+      for (const fy of activeFyList) params.append("fy", fy);
+      if (includeTest) params.set("includeTest", "1");
+      if (search.trim()) params.set("q", search.trim());
+      const response = await fetch(`/api/pr-records/export?${params.toString()}`);
+      if (!response.ok) {
+        let message = `Export failed (${response.status})`;
+        try { message = (await response.json()).error ?? message; } catch { /* ignore non-JSON response */ }
+        throw new Error(message);
+      }
+      downloadBlob(await response.blob(), "text/csv", "pr_sends_filtered.csv");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "CSV export failed");
+    }
   }
 
   const importInputRef = useRef<HTMLInputElement | null>(null);

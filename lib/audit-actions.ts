@@ -13,6 +13,7 @@ export const AUDIT_ACTIONS = {
   prSoftDelete: "pr.soft_delete",
   prRestore: "pr.restore",
   prBulkImport: "pr.bulk_import",
+  prExport: "pr.export",
   reportGenerate: "report.generate",
   reportGenerateFailed: "report.generate_failed",
   reportDelete: "report.delete",
